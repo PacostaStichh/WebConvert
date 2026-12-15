@@ -206,44 +206,110 @@ export default function App() {
     const filesArray = Array.from(fileList);
     if (filesArray.length === 0 || isConverting) return;
 
-    const formData = new FormData();
-    let queuedForUpload = 0;
+    const filesToUpload: File[] = [];
     for (const file of filesArray) {
       const duplicate = queue.some(
         (existing) => existing.fileName === file.name && existing.sizeBytes === file.size
       );
       if (!duplicate) {
-        formData.append("files", file);
-        queuedForUpload += 1;
+        filesToUpload.push(file);
       }
     }
 
-    if (queuedForUpload === 0) {
+    if (filesToUpload.length === 0) {
       showToast("I file selezionati sono già presenti nella coda.", false);
       return;
     }
 
+    const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB chunks (safe under proxy 32MB limit)
+    const uploadedItems: QueueItem[] = [];
+
     setIsUploading(true);
-    setStatusLabel(`Caricamento di ${queuedForUpload} file...`);
+    setProgress(0);
+
     try {
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) {
-        throw new Error(`Upload fallito (HTTP ${res.status})`);
+      for (let fIdx = 0; fIdx < filesToUpload.length; fIdx++) {
+        const file = filesToUpload[fIdx];
+        setStatusLabel(
+          `Caricamento [${fIdx + 1}/${filesToUpload.length}] ${file.name}...`
+        );
+
+        const initRes = await fetch("/api/upload/init", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileName: file.name, sizeBytes: file.size }),
+        });
+        if (!initRes.ok) {
+          const errBody = await initRes.json().catch(() => ({}));
+          throw new Error(
+            (errBody as { error?: string }).error || `Upload init fallito (HTTP ${initRes.status})`
+          );
+        }
+        const { uploadId } = (await initRes.json()) as { uploadId: string };
+
+        const totalBytes = file.size;
+        let offset = 0;
+        while (offset < totalBytes) {
+          const end = Math.min(offset + CHUNK_SIZE, totalBytes);
+          const chunkBlob = file.slice(offset, end);
+          const chunkBuffer = await chunkBlob.arrayBuffer();
+
+          const chunkRes = await fetch(`/api/upload/chunk/${encodeURIComponent(uploadId)}`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: chunkBuffer,
+          });
+          if (!chunkRes.ok) {
+            const errBody = await chunkRes.json().catch(() => ({}));
+            throw new Error(
+              (errBody as { error?: string }).error ||
+                `Errore invio chunk (HTTP ${chunkRes.status})`
+            );
+          }
+
+          offset = end;
+          const fileRatio = totalBytes > 0 ? offset / totalBytes : 1;
+          const overallRatio = (fIdx + fileRatio) / filesToUpload.length;
+          setProgress(overallRatio);
+          setStatusLabel(
+            `Caricamento [${fIdx + 1}/${filesToUpload.length}] ${file.name} (${Math.round(fileRatio * 100)}%)`
+          );
+        }
+
+        const completeRes = await fetch(`/api/upload/complete/${encodeURIComponent(uploadId)}`, {
+          method: "POST",
+          credentials: "same-origin",
+        });
+        if (!completeRes.ok) {
+          const errBody = await completeRes.json().catch(() => ({}));
+          throw new Error(
+            (errBody as { error?: string }).error ||
+              `Completamento upload fallito (HTTP ${completeRes.status})`
+          );
+        }
+
+        const { file: uploadedItem } = (await completeRes.json()) as { file: QueueItem };
+        uploadedItems.push(uploadedItem);
       }
-      const data = (await res.json()) as { files: QueueItem[] };
-      if (data.files?.length) {
-        setQueue((prev) => [...prev, ...data.files]);
-        appendLog(`Aggiunti ${data.files.length} file alla coda.`);
+
+      if (uploadedItems.length > 0) {
+        setQueue((prev) => [...prev, ...uploadedItems]);
+        appendLog(`Aggiunti ${uploadedItems.length} file alla coda.`);
         setStatusLabel("Pronto per la conversione");
+        setProgress(0);
       }
     } catch (err) {
+      if (uploadedItems.length > 0) {
+        setQueue((prev) => [...prev, ...uploadedItems]);
+        appendLog(`Aggiunti ${uploadedItems.length} file alla coda.`);
+      }
       const msg = err instanceof Error ? err.message : "Errore durante il caricamento.";
       appendLog(`ERRORE upload: ${msg}`);
       showToast(msg, true);
       setStatusLabel("Errore caricamento file");
+      setProgress(0);
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";

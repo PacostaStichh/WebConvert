@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { ZipArchive } from "archiver";
-import express, { type Request, type Response } from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import {
   ConversionError,
@@ -44,8 +44,17 @@ interface BatchJob {
   listeners: Set<Response>;
 }
 
+interface PendingUpload {
+  uploadId: string;
+  originalName: string;
+  tempPath: string;
+  expectedSize: number;
+  receivedBytes: number;
+  createdAt: number;
+}
+
 const PORT = Number(process.env.PORT) || 3000;
-const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB) || 250;
+const MAX_UPLOAD_MB = Math.max(Number(process.env.MAX_UPLOAD_MB) || 250, 250);
 const WORK_DIR = path.join(os.tmpdir(), "omniconvert-web");
 const UPLOAD_DIR = path.join(WORK_DIR, "uploads");
 const OUTPUT_DIR = path.join(WORK_DIR, "outputs");
@@ -55,6 +64,7 @@ fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
 const ffmpegInfo = detectFfmpeg();
 const storedFiles = new Map<string, StoredFile>();
+const pendingUploads = new Map<string, PendingUpload>();
 const batchJobs = new Map<string, BatchJob>();
 
 // Periodic cleanup of stale temporary files (> 2 hours)
@@ -242,6 +252,99 @@ async function startServer() {
     });
   });
 
+  app.post("/api/upload/init", async (req: Request, res: Response) => {
+    const rawName = typeof req.body?.fileName === "string" ? req.body.fileName : "file";
+    const sizeBytes = Number(req.body?.sizeBytes) || 0;
+    if (sizeBytes > MAX_UPLOAD_MB * 1024 * 1024) {
+      res.status(413).json({
+        error: `Il file supera il limite massimo consentito di ${MAX_UPLOAD_MB} MB.`,
+      });
+      return;
+    }
+
+    const safeName = path.basename(rawName).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_") || "file";
+    const uploadId = crypto.randomUUID();
+    const tempPath = path.join(UPLOAD_DIR, `${uploadId}_${safeName}`);
+    await fsp.writeFile(tempPath, Buffer.alloc(0));
+
+    pendingUploads.set(uploadId, {
+      uploadId,
+      originalName: path.basename(rawName) || safeName,
+      tempPath,
+      expectedSize: sizeBytes,
+      receivedBytes: 0,
+      createdAt: Date.now(),
+    });
+
+    res.json({ uploadId });
+  });
+
+  app.post(
+    "/api/upload/chunk/:uploadId",
+    express.raw({ type: "application/octet-stream", limit: "10mb" }),
+    async (req: Request, res: Response) => {
+      const pending = pendingUploads.get(String(req.params.uploadId));
+      if (!pending) {
+        res.status(404).json({ error: "Sessione di caricamento non trovata." });
+        return;
+      }
+
+      const chunk = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (pending.receivedBytes + chunk.length > MAX_UPLOAD_MB * 1024 * 1024) {
+        pendingUploads.delete(pending.uploadId);
+        await fsp.unlink(pending.tempPath).catch(() => {});
+        res.status(413).json({
+          error: `Il file supera il limite massimo consentito di ${MAX_UPLOAD_MB} MB.`,
+        });
+        return;
+      }
+
+      if (chunk.length > 0) {
+        await fsp.appendFile(pending.tempPath, chunk);
+        pending.receivedBytes += chunk.length;
+      }
+
+      res.json({ ok: true, receivedBytes: pending.receivedBytes });
+    }
+  );
+
+  app.post("/api/upload/complete/:uploadId", async (req: Request, res: Response) => {
+    const uploadId = String(req.params.uploadId);
+    const pending = pendingUploads.get(uploadId);
+    if (!pending) {
+      res.status(404).json({ error: "Sessione di caricamento non trovata." });
+      return;
+    }
+    pendingUploads.delete(uploadId);
+
+    const stat = await fsp.stat(pending.tempPath);
+    const category = detectCategory(pending.originalName);
+    const compatibleFormats = getCompatibleFormats(pending.originalName);
+    const fileId = crypto.randomUUID();
+
+    storedFiles.set(fileId, {
+      fileId,
+      originalName: pending.originalName,
+      inputPath: pending.tempPath,
+      sizeBytes: stat.size,
+      category,
+      compatibleFormats,
+      createdAt: Date.now(),
+    });
+
+    res.json({
+      file: {
+        fileId,
+        fileName: pending.originalName,
+        sizeBytes: stat.size,
+        category,
+        compatibleFormats,
+        targetFormat: compatibleFormats[0] ?? "",
+        status: compatibleFormats.length > 0 ? "In attesa" : "Non supportato",
+      },
+    });
+  });
+
   app.post("/api/upload", upload.array("files", 50), (req: Request, res: Response) => {
     const uploaded = (req.files as Express.Multer.File[]) ?? [];
     const results = uploaded.map((file) => {
@@ -425,6 +528,17 @@ async function startServer() {
       archive.file(file.outputPath!, { name });
     }
     void archive.finalize();
+  });
+
+  app.use("/api", (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const message = err instanceof Error ? err.message : "Errore interno del server.";
+    const status =
+      typeof err === "object" && err !== null && "status" in err
+        ? Number((err as { status: unknown }).status) || 500
+        : 500;
+    if (!res.headersSent) {
+      res.status(status).json({ error: message });
+    }
   });
 
   if (process.env.NODE_ENV !== "production") {
