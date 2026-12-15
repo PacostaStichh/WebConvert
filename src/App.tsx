@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
-  ArrowLeftRight,
   Download,
   File as FileIcon,
   FileAudio,
@@ -11,7 +10,6 @@ import {
   Image as ImageIcon,
   Play,
   Square,
-  Terminal,
   Trash2,
   Upload,
   X,
@@ -80,35 +78,19 @@ function CategoryIcon({ category }: { category: FileCategory }) {
   }
 }
 
-function nowTimestamp(): string {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8);
-}
-
 export default function App() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
   const [isDragActive, setIsDragActive] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [statusLabel, setStatusLabel] = useState("Pronto per la conversione");
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [lastCompletedJobId, setLastCompletedJobId] = useState<string | null>(null);
-  const [logLines, setLogLines] = useState<string[]>([]);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const logContainerRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-
-  const appendLog = useCallback((message: string) => {
-    const entry = `[${nowTimestamp()}] ${message}`;
-    setLogLines((prev) => {
-      const next = [...prev, entry];
-      return next.length > 120 ? next.slice(next.length - 120) : next;
-    });
-  }, []);
 
   const showToast = useCallback((message: string, isError = false) => {
     setToast({ message, isError });
@@ -121,26 +103,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data: { ffmpegStatus?: string }) => {
-        appendLog(`Sistema inizializzato. ${data.ffmpegStatus ?? "Pronto."}`);
-      })
-      .catch(() => {
-        appendLog("Sistema inizializzato.");
-      });
-
     return () => {
       eventSourceRef.current?.close();
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, [appendLog]);
-
-  useEffect(() => {
-    if (logContainerRef.current) {
-      logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
-    }
-  }, [logLines]);
+  }, []);
 
   const validItems = useMemo(
     () => queue.filter((item) => item.compatibleFormats.length > 0),
@@ -230,9 +197,6 @@ export default function App() {
     try {
       for (let fIdx = 0; fIdx < filesToUpload.length; fIdx++) {
         const file = filesToUpload[fIdx];
-        setStatusLabel(
-          `Caricamento [${fIdx + 1}/${filesToUpload.length}] ${file.name}...`
-        );
 
         const initRes = await fetch("/api/upload/init", {
           method: "POST",
@@ -273,9 +237,6 @@ export default function App() {
           const fileRatio = totalBytes > 0 ? offset / totalBytes : 1;
           const overallRatio = (fIdx + fileRatio) / filesToUpload.length;
           setProgress(overallRatio);
-          setStatusLabel(
-            `Caricamento [${fIdx + 1}/${filesToUpload.length}] ${file.name} (${Math.round(fileRatio * 100)}%)`
-          );
         }
 
         const completeRes = await fetch(`/api/upload/complete/${encodeURIComponent(uploadId)}`, {
@@ -296,19 +257,14 @@ export default function App() {
 
       if (uploadedItems.length > 0) {
         setQueue((prev) => [...prev, ...uploadedItems]);
-        appendLog(`Aggiunti ${uploadedItems.length} file alla coda.`);
-        setStatusLabel("Pronto per la conversione");
         setProgress(0);
       }
     } catch (err) {
       if (uploadedItems.length > 0) {
         setQueue((prev) => [...prev, ...uploadedItems]);
-        appendLog(`Aggiunti ${uploadedItems.length} file alla coda.`);
       }
       const msg = err instanceof Error ? err.message : "Errore durante il caricamento.";
-      appendLog(`ERRORE upload: ${msg}`);
       showToast(msg, true);
-      setStatusLabel("Errore caricamento file");
       setProgress(0);
     } finally {
       setIsUploading(false);
@@ -339,11 +295,7 @@ export default function App() {
 
   const handleRemoveItem = async (fileId: string) => {
     if (isConverting) return;
-    const target = queue.find((item) => item.fileId === fileId);
     setQueue((prev) => prev.filter((item) => item.fileId !== fileId));
-    if (target) {
-      appendLog(`Rimosso dalla coda: ${target.fileName}`);
-    }
     fetch(`/api/files/${encodeURIComponent(fileId)}`, { method: "DELETE" }).catch(() => {});
   };
 
@@ -355,7 +307,6 @@ export default function App() {
     setQueue([]);
     setProgress(0);
     setLastCompletedJobId(null);
-    setStatusLabel("Coda svuotata");
   };
 
   const handleStartConversion = async () => {
@@ -369,7 +320,6 @@ export default function App() {
     setIsConverting(true);
     setProgress(0);
     setLastCompletedJobId(null);
-    setStatusLabel("Avvio conversione...");
     setQueue((prev) =>
       prev.map((item) =>
         item.compatibleFormats.length > 0 && item.targetFormat
@@ -420,12 +370,6 @@ export default function App() {
           if (typeof data.progress === "number") {
             setProgress(data.progress);
           }
-          if (data.statusMessage) {
-            setStatusLabel(data.statusMessage);
-          }
-          if (data.log) {
-            appendLog(data.log);
-          }
           if (data.item) {
             const update = data.item;
             setQueue((prev) =>
@@ -467,7 +411,6 @@ export default function App() {
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Errore avvio conversione.";
-      appendLog(`ERRORE: ${msg}`);
       showToast(msg, true);
       setIsConverting(false);
     }
@@ -475,8 +418,6 @@ export default function App() {
 
   const handleCancelConversion = async () => {
     if (!isConverting || !activeJobId) return;
-    appendLog("Richiesta interruzione conversione in corso...");
-    setStatusLabel("Annullamento in corso...");
     try {
       await fetch(`/api/jobs/${encodeURIComponent(activeJobId)}/cancel`, {
         method: "POST",
@@ -511,7 +452,6 @@ export default function App() {
       <header className="sticky top-0 z-20 bg-[#161922]/95 backdrop-blur border-b border-[#262B38]">
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <ArrowLeftRight className="w-5 h-5 text-indigo-300" />
             <h1 className="text-lg font-bold tracking-tight text-white">OmniConvert</h1>
           </div>
           <button
@@ -578,9 +518,6 @@ export default function App() {
             <p className="text-base font-semibold text-white">
               {isUploading ? "Caricamento file in corso..." : "Tocca o trascina qui i file"}
             </p>
-            <p className="text-xs text-zinc-400">
-              Video • Audio • Immagini • Documenti • Archivi
-            </p>
           </div>
         </div>
 
@@ -596,9 +533,6 @@ export default function App() {
           </div>
 
           <div>
-            <label htmlFor="global-format" className="block text-[11px] text-zinc-400 mb-1">
-              Formato di destinazione
-            </label>
             <select
               id="global-format"
               value={globalSelectedFormat}
@@ -621,14 +555,13 @@ export default function App() {
 
         {/* Action & Progress Section */}
         <section className="bg-[#161922] rounded-[14px] p-3.5 border border-[#262B38] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-zinc-400 truncate">{statusLabel}</p>
-            {isConverting && (
+          {isConverting && (
+            <div className="flex items-center justify-end gap-2">
               <span className="text-xs font-mono text-indigo-300 shrink-0">
                 {Math.round(progress * 100)}%
               </span>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="w-full h-2 bg-[#232838] rounded-full overflow-hidden">
             <div
@@ -753,29 +686,6 @@ export default function App() {
               ))}
             </div>
           )}
-        </section>
-
-        {/* Activity Log Card */}
-        <section className="bg-[#12151E] rounded-[14px] p-3 border border-[#262B38] space-y-1.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Terminal className="w-4 h-4 text-indigo-300" />
-              <span className="text-xs font-semibold text-white">Log attività</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLogLines([])}
-              className="text-xs text-indigo-300 hover:text-indigo-200 px-2 py-1 rounded hover:bg-white/5 transition cursor-pointer"
-            >
-              Pulisci
-            </button>
-          </div>
-          <div
-            ref={logContainerRef}
-            className="h-32 overflow-y-auto font-mono text-[11px] leading-relaxed text-zinc-300 whitespace-pre-wrap select-text pr-1"
-          >
-            {logLines.join("\n")}
-          </div>
         </section>
       </main>
 
