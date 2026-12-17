@@ -1,10 +1,19 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html,
   body {
-    background-color: #0f1117;
-    color: #f1f5f9;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #13181d;
+    color: #ecf2f1;
+    font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+
+  * {
+    scrollbar-color: #232c35 #141a20;
+    scrollbar-width: thin;
   }
 }

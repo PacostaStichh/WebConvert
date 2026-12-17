@@ -42,25 +42,25 @@ interface ToastState {
 }
 
 const CATEGORY_TEXT_COLORS: Record<FileCategory, string> = {
-  Video: "text-purple-400",
-  Audio: "text-cyan-400",
-  Immagine: "text-amber-400",
-  Documento: "text-blue-400",
-  Archivio: "text-teal-400",
-  Sconosciuto: "text-zinc-400",
+  Video: "text-[#9ED8C8]",
+  Audio: "text-[#7CC4C9]",
+  Immagine: "text-[#D4B475]",
+  Documento: "text-[#8AB4D8]",
+  Archivio: "text-[#61AD9A]",
+  Sconosciuto: "text-[#6C7E89]",
 };
 
 const STATUS_TEXT_COLORS: Record<ItemStatus, string> = {
-  "In attesa": "text-zinc-400",
-  "In corso": "text-indigo-300",
-  Completato: "text-emerald-400",
-  Errore: "text-red-400",
-  Annullato: "text-amber-400",
-  "Non supportato": "text-orange-400",
+  "In attesa": "text-[#93A4AE]",
+  "In corso": "text-[#9ED8C8]",
+  Completato: "text-[#61AD9A]",
+  Errore: "text-[#CA6E67]",
+  Annullato: "text-[#D4A66A]",
+  "Non supportato": "text-[#D4916A]",
 };
 
 function CategoryIcon({ category }: { category: FileCategory }) {
-  const colorClass = CATEGORY_TEXT_COLORS[category] ?? "text-zinc-400";
+  const colorClass = CATEGORY_TEXT_COLORS[category] ?? "text-[#6C7E89]";
   const props = { className: `w-6 h-6 shrink-0 ${colorClass}` };
   switch (category) {
     case "Video":
@@ -118,7 +118,7 @@ export default function App() {
     if (validItems.length === 0) {
       return {
         label: queue.length === 0 ? "Nessun file" : "Nessun file valido",
-        colorClass: "text-zinc-400",
+        colorClass: "text-[#93A4AE]",
         commonFormats: [] as string[],
       };
     }
@@ -132,7 +132,7 @@ export default function App() {
       }
       return {
         label: `Categoria: ${cat}`,
-        colorClass: CATEGORY_TEXT_COLORS[cat] ?? "text-indigo-300",
+        colorClass: CATEGORY_TEXT_COLORS[cat] ?? "text-[#9ED8C8]",
         commonFormats: common,
       };
     }
@@ -149,7 +149,7 @@ export default function App() {
     }
     return {
       label: `Misto (${categories.length} categorie)`,
-      colorClass: "text-orange-300",
+      colorClass: "text-[#9ED8C8]",
       commonFormats: union,
     };
   }, [queue.length, validItems]);
@@ -447,19 +447,22 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0F1117] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#13181D] text-[#ECF2F1] flex flex-col">
       {/* AppBar Material Design 3 */}
-      <header className="sticky top-0 z-20 bg-[#161922]/95 backdrop-blur border-b border-[#262B38]">
+      <header className="sticky top-0 z-20 bg-[#181F26]/95 backdrop-blur border-b border-[#2A3540]">
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h1 className="text-lg font-bold tracking-tight text-white">OmniConvert</h1>
+            <div className="w-9 h-9 rounded-[10px] bg-[#529987] text-white font-bold text-sm flex items-center justify-center shrink-0">
+              OC
+            </div>
+            <h1 className="text-lg font-bold tracking-tight text-[#ECF2F1]">OmniConvert</h1>
           </div>
           <button
             type="button"
             onClick={handleClearQueue}
             disabled={isConverting || queue.length === 0}
             title="Svuota coda"
-            className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none transition"
+            className="p-2 rounded-lg text-[#93A4AE] hover:text-[#ECF2F1] hover:bg-[#232C35] disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
           >
             <Trash2 className="w-5 h-5" />
           </button>
@@ -494,10 +497,10 @@ export default function App() {
               void handleUploadFiles(e.dataTransfer.files);
             }
           }}
-          className={`rounded-[18px] border-[1.5px] px-4 py-6 text-center cursor-pointer transition select-none ${
+          className={`rounded-[14px] border px-4 py-6 text-center cursor-pointer transition select-none ${
             isDragActive
-              ? "bg-indigo-950/50 border-indigo-300"
-              : "bg-[#1A1F2E] border-indigo-400/80 hover:border-indigo-300 hover:bg-[#1E2436]"
+              ? "bg-[#1E3431] border-[#61AD9A]"
+              : "bg-[#1B2229] border-[#3A5F57] hover:border-[#529987] hover:bg-[#1E272E]"
           } ${isConverting || isUploading ? "opacity-60 cursor-wait" : ""}`}
         >
           <input
@@ -512,21 +515,25 @@ export default function App() {
             }}
           />
           <div className="flex flex-col items-center gap-2">
-            <div className="w-14 h-14 rounded-full bg-indigo-400/15 flex items-center justify-center">
-              <Upload className="w-8 h-8 text-indigo-300" />
+            <div className="w-14 h-14 rounded-full bg-[#1E3431] border border-[#3A5F57] flex items-center justify-center">
+              <Upload className="w-7 h-7 text-[#9ED8C8]" />
             </div>
-            <p className="text-base font-semibold text-white">
+            <p className="text-base font-semibold text-[#ECF2F1]">
               {isUploading ? "Caricamento file in corso..." : "Tocca o trascina qui i file"}
             </p>
           </div>
         </div>
 
         {/* Batch Format Configuration */}
-        <section className="bg-[#161922] rounded-[14px] p-3.5 border border-[#262B38] space-y-2.5">
+        <section className="bg-[#1B2229] rounded-[14px] p-4 border border-[#2A3540] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-white">Configurazione Output</h2>
+            <h2 className="text-sm font-semibold text-[#ECF2F1]">Configurazione Output</h2>
             <span
-              className={`bg-[#232838] rounded-lg px-2.5 py-1 text-xs font-semibold ${categorySummary.colorClass}`}
+              className={`${
+                validItems.length > 0
+                  ? "bg-[#1E3431] border border-[#3A5F57]/60"
+                  : "bg-[#232C35] border border-[#2A3540]"
+              } rounded-lg px-2.5 py-1 text-xs font-semibold ${categorySummary.colorClass}`}
             >
               {categorySummary.label}
             </span>
@@ -538,7 +545,7 @@ export default function App() {
               value={globalSelectedFormat}
               disabled={validItems.length === 0 || isConverting}
               onChange={(e) => handleGlobalFormatChange(e.target.value)}
-              className="w-full h-11 rounded-xl bg-[#0F1117] border border-[#262B38] px-3 text-sm text-white focus:outline-none focus:border-indigo-400 disabled:opacity-50"
+              className="w-full h-10 rounded-[9px] bg-[#232C35] hover:bg-[#2C3742] border border-[#2A3540] px-3 text-sm font-semibold text-[#ECF2F1] focus:outline-none focus:border-[#529987] disabled:opacity-50 transition"
             >
               {categorySummary.commonFormats.length === 0 ? (
                 <option value="">Scegli formato</option>
@@ -554,18 +561,18 @@ export default function App() {
         </section>
 
         {/* Action & Progress Section */}
-        <section className="bg-[#161922] rounded-[14px] p-3.5 border border-[#262B38] space-y-2.5">
+        <section className="bg-[#181F26] rounded-[12px] p-4 border border-[#2A3540] space-y-2.5">
           {isConverting && (
             <div className="flex items-center justify-end gap-2">
-              <span className="text-xs font-mono text-indigo-300 shrink-0">
+              <span className="text-xs font-mono text-[#9ED8C8] shrink-0">
                 {Math.round(progress * 100)}%
               </span>
             </div>
           )}
 
-          <div className="w-full h-2 bg-[#232838] rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-[#232C35] rounded-full overflow-hidden">
             <div
-              className="h-full bg-indigo-400 rounded-full transition-all duration-200"
+              className="h-full bg-[#529987] rounded-full transition-all duration-200"
               style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
             />
           </div>
@@ -575,7 +582,7 @@ export default function App() {
               type="button"
               onClick={handleStartConversion}
               disabled={validItems.length === 0 || isConverting || isUploading}
-              className="flex-1 min-w-[180px] h-12 rounded-[14px] bg-indigo-500 hover:bg-indigo-400 disabled:bg-[#252A37] disabled:text-zinc-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
+              className="flex-1 min-w-[180px] h-11 rounded-[10px] bg-[#529987] hover:bg-[#61AD9A] disabled:bg-[#2B4641] disabled:text-[#93A4AE] text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
             >
               <Play className="w-4 h-4 fill-current" />
               Avvia Conversione
@@ -585,7 +592,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCancelConversion}
-                className="h-12 px-4 rounded-[14px] border border-red-400/40 text-red-300 hover:bg-red-500/10 font-semibold text-sm flex items-center gap-1.5 transition cursor-pointer"
+                className="h-11 px-4 rounded-[10px] bg-[#B85D56] hover:bg-[#CA6E67] text-white font-semibold text-sm flex items-center gap-1.5 transition cursor-pointer"
               >
                 <Square className="w-4 h-4 fill-current" />
                 Stop
@@ -596,7 +603,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleDownloadAll}
-                className="h-12 px-4 rounded-[14px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center gap-2 transition cursor-pointer"
+                className="h-11 px-4 rounded-[10px] bg-[#1E3431] hover:bg-[#264440] border border-[#3A5F57] text-[#9ED8C8] font-semibold text-sm flex items-center gap-2 transition cursor-pointer"
               >
                 <Archive className="w-4 h-4" />
                 Scarica ZIP ({completedCount})
@@ -607,32 +614,32 @@ export default function App() {
 
         {/* Queue List */}
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-zinc-200 px-0.5">
+          <h2 className="text-sm font-semibold text-[#ECF2F1] px-0.5">
             Coda file ({queue.length})
           </h2>
 
           {queue.length === 0 ? (
-            <div className="py-5 text-center text-xs text-zinc-500">
+            <div className="bg-[#141A20] border border-[#2A3540] rounded-[10px] py-6 text-center text-xs text-[#6C7E89]">
               Nessun file selezionato.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="bg-[#141A20] border border-[#2A3540] rounded-[12px] p-2 space-y-2">
               {queue.map((item) => (
                 <div
                   key={item.fileId}
-                  className="bg-[#161922] rounded-xl p-2.5 border border-[#262B38] flex items-center justify-between gap-2.5"
+                  className="bg-[#1B2229] rounded-[8px] p-2.5 border border-[#2A3540] flex items-center justify-between gap-2.5"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <CategoryIcon category={item.category} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-white truncate">
+                      <p className="text-[13px] font-semibold text-[#ECF2F1] truncate">
                         {item.fileName}
                       </p>
                       <p className={`text-[11px] truncate ${STATUS_TEXT_COLORS[item.status]}`}>
                         {item.category} • {formatFileSize(item.sizeBytes)} • {item.status}
                       </p>
                       {item.errorMessage && (
-                        <p className="text-[11px] text-red-400/90 mt-0.5 break-words">
+                        <p className="text-[11px] text-[#CA6E67] mt-0.5 break-words">
                           {item.errorMessage}
                         </p>
                       )}
@@ -648,7 +655,7 @@ export default function App() {
                       }
                       disabled={isConverting || item.compatibleFormats.length === 0}
                       onChange={(e) => handleItemFormatChange(item.fileId, e.target.value)}
-                      className="w-[96px] h-9 rounded-[10px] bg-[#0F1117] border border-[#262B38] px-2 text-xs text-white focus:outline-none focus:border-indigo-400 disabled:opacity-50"
+                      className="w-[96px] h-9 rounded-[8px] bg-[#232C35] hover:bg-[#2C3742] border border-[#2A3540] px-2 text-xs text-[#ECF2F1] focus:outline-none focus:border-[#529987] disabled:opacity-50 transition"
                     >
                       {item.compatibleFormats.length === 0 ? (
                         <option value="">N/D</option>
@@ -666,7 +673,7 @@ export default function App() {
                         type="button"
                         onClick={() => handleDownloadFile(item.fileId)}
                         title={`Scarica ${item.outputName ?? "file"}`}
-                        className="p-2 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition cursor-pointer"
+                        className="p-2 rounded-[6px] text-[#9ED8C8] hover:bg-[#1E3431] transition cursor-pointer"
                       >
                         <Download className="w-5 h-5" />
                       </button>
@@ -676,7 +683,7 @@ export default function App() {
                         disabled={isConverting}
                         onClick={() => handleRemoveItem(item.fileId)}
                         title="Rimuovi"
-                        className="p-2 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-white/5 disabled:opacity-40 transition cursor-pointer"
+                        className="p-2 rounded-[6px] text-[#93A4AE] hover:text-[#ECF2F1] hover:bg-[#2C3742] disabled:opacity-40 transition cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -693,15 +700,17 @@ export default function App() {
       {toast && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)]">
           <div
-            className={`px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white flex items-center justify-between gap-3 ${
-              toast.isError ? "bg-red-700" : "bg-indigo-700"
+            className={`px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 ${
+              toast.isError
+                ? "bg-[#B85D56] border border-[#CA6E67] text-white"
+                : "bg-[#1E3431] border border-[#3A5F57] text-[#ECF2F1]"
             }`}
           >
             <span>{toast.message}</span>
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="text-white/80 hover:text-white"
+              className="text-white/80 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
