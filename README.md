@@ -1,55 +1,64 @@
-# OmniConvert
+# 🌐 WebConvert
 
-Convertitore universale cross-platform per Windows 11 e Android. Permette di convertire localmente video, audio, immagini, documenti e archivi tramite interfaccia grafica moderna (CustomTkinter / Flet) e FFmpeg integrato, senza necessità di connessione o dipendenze esterne.
+**WebConvert** è la versione web di [**OmniConvert**](https://github.com/PacostaStichh/OmniConvert): lo stesso convertitore universale di file, portato direttamente nel browser senza bisogno di installare nulla.
 
-> **Novità — Disponibile anche su Android!**  
-> OmniConvert è ora disponibile anche per smartphone Android (`v1.0.0-android`)! Puoi scaricare il pacchetto `.apk` direttamente dalla sezione [Releases](https://github.com/PacostaStichh/OmniConvert/releases/tag/v1.0.0-android).
-
----
-
-## Download Rapido (Consigliato)
-
-Non vuoi configurare l'ambiente di sviluppo? Scarica direttamente la versione compilata:
-
-1. Vai alla pagina delle **[Releases di GitHub](https://github.com/PacostaStichh/OmniConvert/releases/tag/v1.0.0)**.
-2. Scarica l'ultimo file **`OmniConvert.exe`** dagli *Assets* della release più recente.
-3. Avvia il file con un doppio clic (nessuna installazione richiesta; `FFmpeg` e tutte le dipendenze sono già inclusi).
+Tutte le conversioni avvengono **interamente lato client** nel tuo browser — nessun file viene caricato su server esterni, garantendo velocità e privacy.
 
 ---
 
-## Funzionalità Principali
+## ✨ Funzionalità principali
 
-- **Rilevamento dinamico dei formati:** identifica automaticamente la categoria dei file caricati (Video, Audio, Immagine, Documento, Archivio) e popola i formati di destinazione compatibili.
-- **Conversione Batch & Multithreading:** elaborazione simultanea di più file tramite `ThreadPoolExecutor` senza bloccare l'interfaccia grafica.
-- **Drag & Drop nativo:** trascinamento diretto di file e intere cartelle nella finestra dell'applicazione (`tkinterdnd2`).
-- **Esecuzione silente (Headless):** invocazione di `ffmpeg` su Windows senza apertura di finestre console (`CREATE_NO_WINDOW`).
-- **Standalone `.exe`:** pacchettizzato in un singolo file eseguibile con `FFmpeg` e risorse grafiche integrate tramite `PyInstaller`.
-
----
-
-## Formati Supportati
-
-| Categoria | Input Supportati | Output Disponibili | Motore |
-| :--- | :--- | :--- | :--- |
-| **Video** | `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm`, `.flv`, `.wmv`, `.m4v`, `.mpeg`, `.mpg`, `.ts` | `MP4`, `MKV`, `WEBM`, `MOV`, `AVI`, `GIF`, `MP3` (estrazione), `WAV` (estrazione) | `FFmpeg` |
-| **Audio** | `.mp3`, `.wav`, `.flac`, `.aac`, `.ogg`, `.m4a`, `.wma`, `.opus`, `.aiff` | `MP3`, `WAV`, `FLAC`, `AAC`, `OGG`, `M4A`, `OPUS` | `FFmpeg` |
-| **Immagini** | `.png`, `.jpg`, `.jpeg`, `.webp`, `.ico`, `.bmp`, `.tiff`, `.tif`, `.gif` | `PNG`, `JPG`, `WEBP`, `ICO` (multi-risoluzione), `BMP`, `TIFF`, `GIF`, `PDF` | `Pillow` |
-| **Documenti** | `.pdf`, `.docx`, `.txt`, `.md`, `.html`, `.htm`, `.csv`, `.xlsx` | `PDF`, `DOCX`, `TXT`, `MD`, `HTML`, `CSV`, `XLSX` | `PyMuPDF`, `python-docx`, `openpyxl`, `markdown` |
-| **Archivi** | `.zip`, `.tar`, `.tar.gz`, `.tgz`, `.gz`, `.7z` | `ZIP`, `TAR.GZ`, `TAR`, `7Z` | `zipfile`, `tarfile`, `py7zr` |
+* **100% Client-Side & Privato:** I file vengono elaborati direttamente sul tuo dispositivo tramite WebAssembly e librerie JavaScript, senza backend né upload su server.
+* **Zero installazione:** Funziona su qualsiasi dispositivo (PC, Mac, smartphone, tablet) con un browser moderno.
+* **Drag & Drop + Batch Processing:** Trascina uno o più file per convertirli in pochi clic.
+* **Interfaccia moderna:** UI dark e responsive pensata per essere rapida e intuitiva, in linea con lo stile di OmniConvert.
+* **Multi-formato:** Supporto per conversioni rapide tra i formati più comuni di immagini, audio, video e documenti.
 
 ---
 
-## Requisiti (Solo per Esecuzione da Sorgente)
+## 🛠️ Tech Stack
 
-- **Sistema Operativo:** Windows 11 / Windows 10 (64-bit)
-- **Python:** 3.11 o superiore
-- **FFmpeg:** binario statico `ffmpeg.exe` per Windows (scaricabile da [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) o [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases))
+* **Frontend:** React + TypeScript
+* **Build Tool:** Vite
+* **Elaborazione file:** WebAssembly / librerie JS client-side
 
 ---
 
-## Installazione ed Esecuzione da Sorgente
+## 🚀 Avvio in locale
 
-1. **Clona il repository:**
-   ```powershell
-   git clone [https://github.com/PacostaStich/OmniConvert.git](https://github.com/PacostaStich/OmniConvert.git)
-   cd OmniConvert
+Assicurati di avere [Node.js](https://nodejs.org/) installato, poi esegui:
+
+```bash
+# Clona la repository
+git clone [https://github.com/PacostaStichh/WebConvert.git](https://github.com/PacostaStichh/WebConvert.git)
+cd WebConvert
+
+# Installa le dipendenze
+npm install
+
+# Avvia il server di sviluppo
+npm run dev
+```
+
+Per creare la build di produzione:
+
+```bash
+npm run build
+```
+
+---
+
+## 🔄 WebConvert vs OmniConvert
+
+| Caratteristica | 🌐 WebConvert | 💻 [OmniConvert](https://github.com/PacostaStichh/OmniConvert) |
+| :--- | :--- | :--- |
+| **Piattaforma** | Qualsiasi browser (Web) | Windows 11 (`.exe`) & Android (`.apk`) |
+| **Installazione** | Nessuna | App standalone / APK |
+| **Elaborazione** | Client-side nel browser | 100% offline nativo (FFmpeg, Pillow, ecc.) |
+| **Ideale per** | Conversioni rapide ovunque ti trovi | File pesanti e uso intensivo offline |
+
+---
+
+## 📄 Licenza
+
+Distribuito sotto licenza **GPL-3.0**. Consulta il file `LICENSE` per maggiori dettagli.
