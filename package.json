@@ -11,6 +11,8 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@joplin/turndown-plugin-gfm": "^1.0.71",
+    "@opendocsg/pdf2md": "^0.4.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/adm-zip": "^0.5.8",
     "@types/archiver": "^8.0.0",
@@ -20,6 +22,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/tar": "^6.1.13",
+    "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^6.3.1",
     "adm-zip": "^0.6.1",
     "archiver": "^8.0.0",
@@ -39,6 +42,7 @@
     "tailwindcss": "^4.3.5",
     "tar": "^8.1.9",
     "tsx": "^4.23.16",
+    "turndown": "^7.2.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
   }

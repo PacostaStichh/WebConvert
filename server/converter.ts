@@ -12,10 +12,10 @@ import mammoth from "mammoth";
 import { marked } from "marked";
 import { PDFDocument } from "pdf-lib";
 import PDFKitDocument from "pdfkit";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import sharp from "sharp";
 import * as tar from "tar";
 import { detectCategory, getExtension } from "../src/shared/formats.ts";
+import { convertDocumentToMarkdown, extractPdfStructured } from "./markdownEngine.ts";
 
 export class ConversionError extends Error {
   constructor(message: string) {
@@ -440,25 +440,7 @@ async function readTabularRows(srcPath: string, srcExt: string): Promise<string[
 
 async function extractDocumentText(srcPath: string, srcExt: string): Promise<string> {
   if (srcExt === "pdf") {
-    const buf = await fsp.readFile(srcPath);
-    const loadingTask = pdfjsLib.getDocument({
-      data: new Uint8Array(buf),
-      useWorkerFetch: false,
-      verbosity: 0,
-    });
-    const pdf = await loadingTask.promise;
-    const pages: string[] = [];
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const content = await page.getTextContent();
-      const strings = content.items
-        .map((item) => ("str" in item ? item.str : ""))
-        .filter(Boolean);
-      if (strings.length > 0) {
-        pages.push(strings.join(" "));
-      }
-    }
-    return pages.join("\n\n");
+    return await extractPdfStructured(srcPath, false);
   }
 
   if (srcExt === "docx") {
@@ -669,6 +651,20 @@ async function convertDocument(
 
   try {
     onProgress?.(0.25, "Estrazione struttura documento...");
+
+    if (targetFmt === "MD") {
+      onProgress?.(0.5, "Conversione struttura documento in Markdown...");
+      const csvRows =
+        srcExt === "csv" ? await readTabularRows(srcPath, srcExt) : undefined;
+      const markdown = await convertDocumentToMarkdown(
+        srcPath,
+        srcExt,
+        originalName,
+        csvRows
+      );
+      await fsp.writeFile(dstPath, markdown, "utf-8");
+      return;
+    }
 
     if (srcExt === "xlsx" || srcExt === "csv") {
       const rows = await readTabularRows(srcPath, srcExt);
